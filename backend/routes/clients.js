@@ -37,7 +37,7 @@ router.get('/id/:id', requireAuth, (req, res, next) => {
 // API endpoint to GET entries based on search query
 // Ex: '...?firstName=Bob&lastName=&searchBy=name'
 router.get('/search', requireAuth, (req, res, next) => {
-  const dbQuery = withOrg({ orgs: req.user.orgId }, req);
+  const dbQuery = withOrg({}, req);
   let queryArray = [];
   let regexOptions = 'i';
 
@@ -98,16 +98,25 @@ router.post('/', requireAuth, requireRole('editor'), (req, res, next) => {
 
 // API endpoint to PUT update client
 router.put("/update/:id", requireAuth, requireRole('editor'), (req, res, next) => {
-  clients.findOneAndUpdate(withOrg({ _id: req.params.id }, req), req.body, (error, data) => {
-    if (error) {
-      return next(error);
-    } else {
-      if (!data)
-        res.status(400).send("Client not found.")
-      else
-        res.status(201).send("Client updated successfully");
+
+  const updateData = { ...req.body };
+
+  // Prevent changing the organization
+  delete updateData.orgs;
+
+  clients.findOneAndUpdate(
+    withOrg({ _id: req.params.id }, req),
+    updateData,
+    (error, data) => {
+      if (error) {
+        return next(error);
+      } else if (!data) {
+        return res.status(404).send("Client not found.");
+      } else {
+        res.status(200).send("Client updated successfully");
+      }
     }
-  });
+  );
 });
 
 // API endpoint to hard delete client by ID, can be only be done if client is not signed up for events
@@ -118,7 +127,7 @@ router.delete("/:id", requireAuth, requireRole('editor'), (req, res, next) => {
     } else if (!data) {
       res.status(400).send("Client not found");
     } else {
-      events.find(withOrg({ attendees: req.params.id}, req), (error, data) => {
+      events.find(withOrg({ attendees: req.params.id }, req, "org"),(error, data) => {
         if (error) {
           return next(error);
         } else {

@@ -1,13 +1,9 @@
-
-
-function withOrg(filter,req) {
-    return{
+// Middleware helper for organization isolation
+function withOrg(filter, req, orgField = 'orgs') {
+    return {
         ...filter,
-        orgId: req.user.orgId
-
+        [orgField]: req.user.orgId
     };
-
 }
-module.exports = {
-  withOrg
-};
+
+module.exports = { withOrg };
