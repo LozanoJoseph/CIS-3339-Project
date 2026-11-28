@@ -1,13 +1,14 @@
+
 // This is the main file for the backend
 
 // import functionalities
 const express = require('express');
 const mongoose = require('mongoose');
 const morgan = require('morgan');
-
 const cors = require('cors');
+
 // allow using a .env file
-require('dotenv').config(); //require the dotenv
+require('dotenv').config();
 
 // creates a new instance of express application
 const app = express();
@@ -15,7 +16,7 @@ const app = express();
 // add cors header to the server
 app.use(
   cors({
-    origin: '*'
+    origin: process.env.CORS_ORIGIN
   })
 );
 
@@ -39,7 +40,7 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 app.use(morgan('dev'));
 
-// setup middle ware for routes
+// setup middleware for routes
 app.use('/clients', require('./routes/clients'));
 app.use('/events', require('./routes/events'));
 app.use('/org', require('./routes/org'));
@@ -52,10 +53,11 @@ app.listen(PORT, () => {
 
 // error handler
 app.use(function (err, req, res, next) {
-  // logs error and error code to console
-  console.error(err.message, req);
+  console.error(err.message);
+
   if (!err.statusCode) {
     err.statusCode = 500;
   }
+
   res.status(err.statusCode).send(err.message);
 });
