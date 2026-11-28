@@ -14,7 +14,7 @@ const { withOrg } = require('../auth/orgMiddleWare');
 router.get('/', requireAuth, async (req, res, next) => {
   try {
     const data = await services
-      .find(withOrg({}, req))
+      .find(withOrg({}, req, 'org'))
       .sort({ updatedAt: -1 });
 
     res.json(data);
@@ -28,7 +28,7 @@ router.get('/', requireAuth, async (req, res, next) => {
 router.get('/id/:id', requireAuth, async (req, res, next) => {
   try {
     const data = await services.findOne(
-      withOrg({ _id: req.params.id }, req)
+      withOrg({ _id: req.params.id }, req, 'org')
     );
 
     if (!data) {
@@ -86,7 +86,7 @@ router.post(
     try {
       const newService = {
         ...req.body,
-        org: [req.user.orgId]
+        org: req.user.orgId
       };
 
       await services.create(newService);
@@ -112,7 +112,7 @@ router.put(
       delete updateData.org;
 
       const data = await services.findOneAndUpdate(
-        withOrg({ _id: req.params.id }, req),
+        withOrg({ _id: req.params.id }, req, 'org'),
         updateData,
         { new: true, runValidators: true }
       );
@@ -138,7 +138,7 @@ router.delete(
     try {
       // First verify that the service belongs to the logged-in user's organization
       const service = await services.findOne(
-        withOrg({ _id: req.params.id }, req)
+        withOrg({ _id: req.params.id }, req, 'org')
       );
 
       if (!service) {
@@ -158,7 +158,7 @@ router.delete(
       }
 
       await services.findOneAndDelete(
-        withOrg({ _id: req.params.id }, req)
+        withOrg({ _id: req.params.id }, req, 'org')
       );
 
       res.status(200).send('Service deleted successfully');

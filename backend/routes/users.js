@@ -28,7 +28,8 @@ router.post('/login', async (req, res) => {
 
     const payload = {
       name: user.username,
-      role: user.role
+      role: user.role,
+      orgId: user.org.toString()
     };
 
     // token expires in 30 days. This is not best security practice but still demonstrates how JWT work

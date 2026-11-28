@@ -25,6 +25,9 @@ router.get('/', requireAuth, async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+
+  console.log('Organization ID from JWT:', req.user.orgId);
+  console.log('Organization ID from ENV:', process.env.ORG_ID);
 });
 
 module.exports = router;

@@ -50,6 +50,11 @@ const userDataSchema = new Schema(
   }
 );
 
+userDataSchema.index(
+  { username: 1, org: 1 },
+  { unique: true }
+);
+
 // collection for clients
 const clientDataSchema = new Schema(
   {

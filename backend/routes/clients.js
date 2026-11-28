@@ -3,7 +3,7 @@
 // Import functionalities
 const express = require('express');
 const router = express.Router();
-
+const mongoose = require('mongoose');
 // Middleware for authorization. For API calls that require authorization, this middleware checks if the header of API calls have a valid security token. If no security token or invalid security token, then the API call is not made.
 const {requireAuth,requireRole} = require('../auth/authMiddleWare');
 const {withOrg} = require('../auth/orgMiddleWare');
@@ -151,29 +151,27 @@ router.delete("/:id", requireAuth, requireRole('editor'), (req, res, next) => {
 });
 
 // GET clients by zip code for dashboard
-router.get('/byzip', requireAuth, (req, res, next) => {
-  clients.aggregate(
-    [
+router.get('/byzip', requireAuth, async (req, res, next) => {
+  try {
+    const data = await clients.aggregate([
       {
-        $match: withOrg({
-            "address.zip": { $exists: true, $ne: "" }
-        }, req)
+        $match: {
+          "address.zip": { $exists: true, $ne: "" },
+          orgs: new mongoose.Types.ObjectId(req.user.orgId)
+        }
       },
       {
         $group: {
-            _id: "$address.zip",
-            count: { $sum: 1 }
+          _id: "$address.zip",
+          count: { $sum: 1 }
         }
       }
-    ],
-    (error, data) => {
-      if (error) {
-          return next(error);
-      } else {
-          return res.json(data);
-      }
-    }
-);
+    ]);
+
+    res.json(data);
+  } catch (error) {
+    next(error);
+  }
 });
 
 module.exports = router;
