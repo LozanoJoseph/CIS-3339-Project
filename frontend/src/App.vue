@@ -89,26 +89,43 @@
   </main>
 </template>
 
+
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, watch } from 'vue'
 
 import { useLoggedInUserStore } from './store/loggedInUser'
 import { getOrgName } from './api/api'
 import { useToast } from 'vue-toastification'
 
 const toast = useToast()
-
 const user = useLoggedInUserStore()
 
 const orgName = ref('Dataplatform')
 
-onMounted(async () => {
+async function loadOrgName() {
+  if (!user.isLoggedIn) {
+    orgName.value = 'Dataplatform'
+    return
+  }
+
   try {
     orgName.value = await getOrgName()
   } catch (error) {
     toast.error(error.message || 'Unable to load organization information.')
   }
-})
+}
+
+watch(
+  () => user.isLoggedIn,
+  (loggedIn) => {
+    if (loggedIn) {
+      loadOrgName()
+    } else {
+      orgName.value = 'Dataplatform'
+    }
+  },
+  { immediate: true }
+)
 
 function logout() {
   try {

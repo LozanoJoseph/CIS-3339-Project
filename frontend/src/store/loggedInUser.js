@@ -70,7 +70,7 @@ export const useLoggedInUserStore = defineStore({
 
     logout() {
       this.clearSession()
-      this.$router.push('/')
+      this.$router.push('/login')
       toast.info('You have been logged out!')
     }
   }
