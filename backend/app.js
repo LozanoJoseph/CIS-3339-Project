@@ -47,6 +47,22 @@ app.use('/org', require('./routes/org'));
 app.use('/services', require('./routes/services'));
 app.use('/users', require('./routes/users'));
 
+app.get('/health', (req, res) => {
+  const database =
+    mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
+
+  res.status(200).json({
+    status: 'ok',
+    database
+  });
+});
+
+app.use((req, res) => {
+  res.status(404).json({
+    error: 'Not Found'
+  });
+});
+
 app.listen(PORT, () => {
   console.log(`Server listening on port ${PORT}`);
 });
@@ -59,5 +75,7 @@ app.use(function (err, req, res, next) {
     err.statusCode = 500;
   }
 
-  res.status(err.statusCode).send(err.message);
+  res.status(err.statusCode).json({
+  error: err.message || 'Internal Server Error'
+});
 });
