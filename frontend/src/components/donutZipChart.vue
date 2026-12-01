@@ -5,7 +5,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { Chart, registerables } from 'chart.js'
 
 Chart.register(...registerables)
@@ -21,8 +21,9 @@ const props = defineProps({
 
 const zipChart = ref(null)
 
+let chart
 onMounted(() => {
-  new Chart(zipChart.value, {
+  chart = new Chart(zipChart.value, {
     type: 'doughnut',
     data: {
       labels: props.label,
@@ -48,4 +49,5 @@ onMounted(() => {
     }
   })
 })
+onBeforeUnmount(() => chart?.destroy())
 </script>

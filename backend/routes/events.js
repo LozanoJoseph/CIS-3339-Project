@@ -3,6 +3,7 @@
 
 const express = require("express");
 const router = express.Router();
+const { HttpError } = require('../middleware/errorHandler');
 
 // Middleware for authorization
 const { requireAuth, requireRole } = require("../auth/authMiddleWare");
@@ -34,7 +35,7 @@ router.get("/id/:id", requireAuth, async (req, res, next) => {
     );
 
     if (!data) {
-      return res.status(404).send("Event not found");
+      return next(new HttpError(404, "Event not found"));
     }
 
     res.json(data);
@@ -62,7 +63,7 @@ router.get("/search/", requireAuth, async (req, res, next) => {
         break;
 
       default:
-        return res.status(400).send("Invalid searchBy");
+        return next(new HttpError(400, "Invalid searchBy"));
     }
 
     const data = await events.find(
@@ -85,7 +86,7 @@ router.get("/client/:id", requireAuth, async (req, res, next) => {
     );
 
     if (!client) {
-      return res.status(404).send("Client not found");
+      return next(new HttpError(404, "Client not found"));
     }
 
     const data = await events.find(
@@ -110,7 +111,7 @@ router.get(
       );
 
       if (!client) {
-        return res.status(404).send("Client not found");
+        return next(new HttpError(404, "Client not found"));
       }
 
       const data = await events.find(
@@ -137,7 +138,7 @@ router.get("/attendees/:id", requireAuth, async (req, res, next) => {
     );
 
     if (!event) {
-      return res.status(404).send("Event not found");
+      return next(new HttpError(404, "Event not found"));
     }
 
     const attendeeIds = event.attendees;
@@ -212,7 +213,7 @@ router.put(
       );
 
       if (!data) {
-        return res.status(404).send("Event not found");
+        return next(new HttpError(404, "Event not found"));
       }
 
       res.status(200).send("Event updated successfully");
@@ -239,7 +240,7 @@ router.put(
       );
 
       if (!client) {
-        return res.status(404).send("Client not found");
+        return next(new HttpError(404, "Client not found"));
       }
 
       // Add the client only if they are not already registered
@@ -258,10 +259,10 @@ router.put(
         );
 
         if (!existingEvent) {
-          return res.status(404).send("Event not found");
+          return next(new HttpError(404, "Event not found"));
         }
 
-        return res.status(400).send("Client already added to event");
+        return next(new HttpError(400, "Client already added to event"));
       }
 
       res.status(200).send("Client added to event");
@@ -288,7 +289,7 @@ router.put(
       );
 
       if (!event) {
-        return res.status(404).send("Event not found");
+        return next(new HttpError(404, "Event not found"));
       }
 
       // Verify the client belongs to this organization
@@ -297,7 +298,7 @@ router.put(
       );
 
       if (!client) {
-        return res.status(404).send("Client not found");
+        return next(new HttpError(404, "Client not found"));
       }
 
       await events.updateOne(
@@ -330,14 +331,12 @@ router.delete(
       );
 
       if (!event) {
-        return res.status(404).send("Event not found");
+        return next(new HttpError(404, "Event not found"));
       }
 
       // Only delete event if no clients are signed up
       if (event.attendees.length !== 0) {
-        return res.status(400).send(
-          "Event has attendees and can't be deleted."
-        );
+        return next(new HttpError(400, "Event has attendees and can't be deleted."));
       }
 
       await events.findOneAndDelete(

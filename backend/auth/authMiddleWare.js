@@ -3,6 +3,7 @@
 
 // Import Node.js module for verifying JWTs (JSON Web Tokens)
 const jwt = require('jsonwebtoken');
+const { HttpError } = require('../middleware/errorHandler');
 
 function requireAuth(req, res, next) {
     // Read the header of API calls called "Authorization", then split the token from that header
@@ -11,9 +12,7 @@ function requireAuth(req, res, next) {
 
     // If there is no "Authorization" header, or no token in that header, authorization is denied
     if (!token) {
-        return res.status(401).json({
-            message: 'No token, authorization denied'
-        });
+        return next(new HttpError(401, 'No token, authorization denied'));
     }
     // If there is an Authorization header and the token is valid, verify and decode it
     try {
@@ -26,9 +25,7 @@ function requireAuth(req, res, next) {
         next();
     } catch (err) {
         // If the token is not valid, the API call will not proceed
-        return res.status(401).json({
-            message: 'Token is not valid'
-        });
+        return next(new HttpError(401, 'Token is not valid'));
     }
 }
 
@@ -42,9 +39,7 @@ function requireRole(role) {
             next();
 
         } else {
-            res.status(403).json({
-                message: 'Forbidden'
-            });
+            return next(new HttpError(403, 'Forbidden'));
         }
     };
 }

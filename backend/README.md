@@ -34,12 +34,18 @@ An example document inside the 'users' collection in the DB could look like:
 }
 ```
 
-Setup a .env file with the following variables: MONGO_URL, PORT, ORG_ID and JWT_SECRET
+The committed course `.env` supplies MONGO_URL, PORT, ORG_ID, JWT_SECRET, CORS_ORIGIN and the four SEED_* variables. Do not use personal or production credentials.
 
     MONGO_URL= that is the Mongo URL connection string
     PORT= e.g.3000
     ORG_ID = that is the orgid
     JWT_SECRET=this can be a randomly generated string. It is used to verify JWT tokens
+
+### Initialize and start the course database
+
+With MongoDB running, execute `npm run db:init` from `backend`. This creates the organization, demo accounts (`user` / `user`, viewer; `admin` / `admin`, editor), sample records, and registration.
+
+`CORS_ORIGIN` is the one browser origin allowed to call the API (local dev and production preview both use `http://localhost:5173`). For hosted deployment set it to the exact deployed frontend origin. The public `GET /health` reports server and database connectivity; a healthy database reports `database: connected`. Errors are JSON objects with an `error` string; unexpected failures are logged server-side and returned as generic HTTP 500 responses.
 
 ### Compiles and hot-reloads for development
 

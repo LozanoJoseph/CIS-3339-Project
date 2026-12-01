@@ -3,6 +3,7 @@
 // Import functionalities
 const express = require('express');
 const router = express.Router();
+const { HttpError } = require('../middleware/errorHandler');
 const mongoose = require('mongoose');
 // Middleware for authorization. For API calls that require authorization, this middleware checks if the header of API calls have a valid security token. If no security token or invalid security token, then the API call is not made.
 const {requireAuth,requireRole} = require('../auth/authMiddleWare');
@@ -12,12 +13,12 @@ const {withOrg} = require('../auth/orgMiddleWare');
 const { clients, events } = require('../models/models');
 
 // API Endpoint to Get all clients
-router.get('/', requireAuth, async (req, res) => {
+router.get('/', requireAuth, async (req, res, next) => {
   try {
     const cli = await clients.find(withOrg({}, req));
     res.json(cli);
   } catch (err) {
-    res.status(500).send(err.message);
+    next(err);
   }
 });
 
@@ -27,7 +28,7 @@ router.get('/id/:id', requireAuth, (req, res, next) => {
     if (error) {
       return next(error);
     } else if (!data) {
-      res.status(400).send('Client not found');
+      return next(new HttpError(404, 'Client not found'));
     } else {
       res.json(data);
     }
@@ -39,41 +40,35 @@ router.get('/id/:id', requireAuth, (req, res, next) => {
 router.get('/search', requireAuth, (req, res, next) => {
   const dbQuery = withOrg({}, req);
   let queryArray = [];
-  let regexOptions = 'i';
+  const literalRegex = (value) => {
+    if (typeof value !== 'string') throw new HttpError(400, 'Invalid search value');
+    return new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  };
 
   switch (req.query.searchBy) {
     case "name":
       if (req.query.firstName) {
-        const firstNameRegex = new RegExp(
-          `.*${req.query.firstName}.*`,
-          regexOptions
-        );
+        const firstNameRegex = literalRegex(req.query.firstName);
         queryArray.push({ firstName: { $regex: firstNameRegex } });
       }
       if (req.query.lastName) {
-        const lastNameRegex = new RegExp(
-          `.*${req.query.lastName}.*`,
-          regexOptions
-        );
+        const lastNameRegex = literalRegex(req.query.lastName);
         queryArray.push({ lastName: { $regex: lastNameRegex } });
       }
       break;
     case "number":
       if (req.query.phoneNumber) {
-        const phoneNumberRegex = new RegExp(
-          `.*${req.query.phoneNumber}.*`,
-          regexOptions
-        );
+        const phoneNumberRegex = literalRegex(req.query.phoneNumber);
         queryArray.push({
           "phoneNumber.primary": { $regex: phoneNumberRegex },
         });
       }
       break;
     default:
-      return res.status(400).send("invalid searchBy");
+      return next(new HttpError(400, "invalid searchBy"));
   }
 
-  dbQuery["$and"] = queryArray;
+  if (queryArray.length) dbQuery["$and"] = queryArray;
   clients.find(dbQuery, (error, data) => {
     if (error) {
       return next(error);
@@ -107,11 +102,12 @@ router.put("/update/:id", requireAuth, requireRole('editor'), (req, res, next) =
   clients.findOneAndUpdate(
     withOrg({ _id: req.params.id }, req),
     updateData,
+    { runValidators: true },
     (error, data) => {
       if (error) {
         return next(error);
       } else if (!data) {
-        return res.status(404).send("Client not found.");
+        return next(new HttpError(404, "Client not found."));
       } else {
         res.status(200).send("Client updated successfully");
       }
@@ -125,7 +121,7 @@ router.delete("/:id", requireAuth, requireRole('editor'), (req, res, next) => {
     if (error) {
       return next(error);
     } else if (!data) {
-      res.status(400).send("Client not found");
+      return next(new HttpError(404, "Client not found"));
     } else {
       events.find(withOrg({ attendees: req.params.id }, req, "org"),(error, data) => {
         if (error) {
@@ -137,13 +133,13 @@ router.delete("/:id", requireAuth, requireRole('editor'), (req, res, next) => {
               if (error) {
                 return next(error);
               } else if (!data) {
-                res.status(400).send('Client not found');
+                return next(new HttpError(404, 'Client not found'));
               } else {
                 res.status(200).send("Client deleted successfully");
               }
             });
           else 
-            res.status(406).send("Client is signed up for events and can't be deleted.");
+            return next(new HttpError(406, "Client is signed up for events and can't be deleted."));
         }
       });
     }

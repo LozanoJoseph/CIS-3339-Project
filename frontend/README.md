@@ -49,6 +49,8 @@ npm run preview
 
 `npm run serve` is kept as an equivalent alias for `vite preview`.
 
+Both development and production preview use **http://localhost:5173** (configured in `vite.config.mjs`) to match the committed backend `CORS_ORIGIN`. Stop the development server before starting preview; Vite will fail rather than silently choose a different port. If using a different preview port, set the backend `CORS_ORIGIN` to the exact new origin and restart the backend.
+
 Use the preview server to verify the built application rather than the development server. In particular, verify login, the client/event/service lists, dashboard API requests, and direct refresh of a nested route such as `/clientdetails/<valid-id>`.
 
 ## Static hosting and Vue Router fallback
@@ -71,7 +73,7 @@ The fallback is required because Vue Router uses `createWebHistory()`. Without a
 5. Open the deployed application and refresh at least one nested Vue Router URL to verify the SPA fallback.
 6. Verify an API-dependent page to confirm the frontend can reach the backend.
 
-The backend CORS configuration must allow the exact deployed frontend origin through its `CORS_ORIGIN` setting. That backend security change is part of S1; D2 should be rechecked after S1 is merged.
+The backend CORS configuration must allow the exact deployed frontend origin through its `CORS_ORIGIN` setting. Keep one exact allowed origin; do not use a wildcard.
 
 ## D2 verification checklist
 

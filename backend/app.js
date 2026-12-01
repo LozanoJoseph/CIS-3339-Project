@@ -6,6 +6,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const morgan = require('morgan');
 const cors = require('cors');
+const { HttpError, errorHandler } = require('./middleware/errorHandler');
 
 // allow using a .env file
 require('dotenv').config();
@@ -16,7 +17,7 @@ const app = express();
 // add cors header to the server
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN
+    origin: process.env.CORS_ORIGIN || false
   })
 );
 
@@ -57,25 +58,10 @@ app.get('/health', (req, res) => {
   });
 });
 
-app.use((req, res) => {
-  res.status(404).json({
-    error: 'Not Found'
-  });
-});
+// Register not-found and centralized error handlers after all routes.
+app.use((req, res, next) => next(new HttpError(404, 'Not Found')));
+app.use(errorHandler);
 
 app.listen(PORT, () => {
   console.log(`Server listening on port ${PORT}`);
-});
-
-// error handler
-app.use(function (err, req, res, next) {
-  console.error(err.message);
-
-  if (!err.statusCode) {
-    err.statusCode = 500;
-  }
-
-  res.status(err.statusCode).json({
-  error: err.message || 'Internal Server Error'
-});
 });

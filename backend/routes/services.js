@@ -1,6 +1,7 @@
 // This file contains API endpoints for interacting with the "services" collection of the MongoDB database
 const express = require('express');
 const router = express.Router();
+const { HttpError } = require('../middleware/errorHandler');
 
 // Import services and events schemas
 const { services, events } = require('../models/models');
@@ -32,7 +33,7 @@ router.get('/id/:id', requireAuth, async (req, res, next) => {
     );
 
     if (!data) {
-      return res.status(404).send('Service not found');
+      return next(new HttpError(404, 'Service not found'));
     }
 
     res.json(data);
@@ -63,11 +64,11 @@ router.get('/search', requireAuth, async (req, res, next) => {
         break;
 
       default:
-        return res.status(400).send('Invalid searchBy');
+        return next(new HttpError(400, 'Invalid searchBy'));
     }
 
     const data = await services.find(
-      withOrg(dbQuery, req)
+      withOrg(dbQuery, req, 'org')
     );
 
     res.json(data);
@@ -118,7 +119,7 @@ router.put(
       );
 
       if (!data) {
-        return res.status(404).send('Service not found');
+        return next(new HttpError(404, 'Service not found'));
       }
 
       res.status(200).send('Service updated successfully');
@@ -142,7 +143,7 @@ router.delete(
       );
 
       if (!service) {
-        return res.status(404).send('Service not found');
+        return next(new HttpError(404, 'Service not found'));
       }
 
       // Check whether events in this organization are using this service
@@ -152,9 +153,7 @@ router.delete(
 
       // Only delete service if no events are using it
       if (serviceEvents.length !== 0) {
-        return res.status(400).send(
-          'Service can not be deleted since it is being used by events.'
-        );
+        return next(new HttpError(400, 'Service can not be deleted since it is being used by events.'));
       }
 
       await services.findOneAndDelete(

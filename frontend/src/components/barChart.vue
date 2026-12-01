@@ -5,7 +5,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { Chart, registerables } from 'chart.js'
 import { Colors } from 'chart.js'
 
@@ -23,8 +23,9 @@ const props = defineProps({
 
 const attendanceChart = ref(null)
 
+let chart
 onMounted(() => {
-  new Chart(attendanceChart.value, {
+  chart = new Chart(attendanceChart.value, {
     type: 'bar',
     data: {
       labels: props.label,
@@ -62,4 +63,5 @@ onMounted(() => {
     }
   })
 })
+onBeforeUnmount(() => chart?.destroy())
 </script>

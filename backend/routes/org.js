@@ -1,6 +1,7 @@
 // This file contains API endpoints for interacting with the "org" collection in MongoDB
 const express = require('express');
 const router = express.Router();
+const { HttpError } = require('../middleware/errorHandler');
 
 // Middleware for authorization
 const { requireAuth } = require('../auth/authMiddleWare');
@@ -17,7 +18,7 @@ router.get('/', requireAuth, async (req, res, next) => {
     });
 
     if (!data) {
-      return res.status(404).send('Organization not found');
+      return next(new HttpError(404, 'Organization not found'));
     }
 
     res.json(data.name);
@@ -26,8 +27,6 @@ router.get('/', requireAuth, async (req, res, next) => {
     next(error);
   }
 
-  console.log('Organization ID from JWT:', req.user.orgId);
-  console.log('Organization ID from ENV:', process.env.ORG_ID);
 });
 
 module.exports = router;
