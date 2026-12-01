@@ -262,10 +262,10 @@ router.put(
           return next(new HttpError(404, "Event not found"));
         }
 
-        return next(new HttpError(400, "Client already added to event"));
+        return res.status(200).json({ message: "Already registered" });
       }
 
-      res.status(200).send("Client added to event");
+      return res.status(200).json(event);
     } catch (error) {
       next(error);
     }
@@ -301,17 +301,30 @@ router.put(
         return next(new HttpError(404, "Client not found"));
       }
 
-      await events.updateOne(
-        withOrg({ _id: eventId }, req, "org"),
-        { $pull: { attendees: clientId } }
+      const updatedEvent = await events.findOneAndUpdate(
+        withOrg({ _id: eventId, attendees: clientId }, req, "org"),
+        { $pull: { attendees: clientId } },
+        { new: true }
       );
+
+      if (!updatedEvent) {
+        const existingEvent = await events.findOne(
+          withOrg({ _id: eventId }, req, "org")
+        );
+
+        if (!existingEvent) {
+          return next(new HttpError(404, "Event not found"));
+        }
+
+        return res.status(200).json({ message: "Not registered" });
+      }
 
       await clients.updateOne(
         withOrg({ _id: clientId }, req),
         { $pull: { events: eventId } }
       );
 
-      res.status(200).send("Client deregistered from event");
+      return res.status(200).json(updatedEvent);
     } catch (error) {
       next(error);
     }
