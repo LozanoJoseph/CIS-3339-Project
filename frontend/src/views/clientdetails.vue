@@ -340,7 +340,7 @@ function nameWithDate({ name, date }) {
 async function removeClientFromEvent(clientId, eventId) {
   try {
     const response = await deregisterAttendee(eventId, clientId)
-    toast.success(response)
+    toast.success(response?.message ?? 'Client deregistered from event')
   } catch (error) {
     toast.error(error.message)
   }
