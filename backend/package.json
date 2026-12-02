@@ -50,5 +50,10 @@
     "plugins": [
       "prettier"
     ]
+  },
+  "overrides": {
+  "nodemon": {
+    "minimatch": "^11.0.8"
   }
+}
 }
